@@ -433,20 +433,34 @@ async function loadData(){
     const r = await fetch(APPS_URL);
     const j = await r.json();
     const rows = j.data || j;
-    RAW = rows.filter(r=>r['FUNCIONÁRIO']&&r['FUNCIONÁRIO'].trim()).map((r,i)=>({
-      id: i,
-      mes:   (r['MÊS']||r['MES']||'').trim(),
-      nome:  (r['FUNCIONÁRIO']||r['FUNCIONARIO']||'').trim(),
-      setor: (r['SETOR']||'').trim(),
-      emp:   (r['EMPRESA']||'').trim(),
-      dataI: (r['DATA ATESTADO']||'').trim(),
-      diasRaw: (r['DIAS AUSENTES']||'').toString().trim(),
-      dias:  parseDias(r['DIAS AUSENTES']),
-      dataF: (r['TÉRMINO ATESTADO']||r['TERMINO ATESTADO']||'').trim(),
-      cid:   (r['CID']||'').trim(),
-      local: (r['LOCAL DE ATENDIMENTO']||'').trim(),
-      get tipo(){ return detectTipo(this.dias); }
-    }));
+
+    // Busca campo por nome normalizado (ignora acentos e maiúsculas)
+    const getField = (obj, target) => {
+      for(const k of Object.keys(obj)){
+        if(k.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase() === target.toUpperCase())
+          return (obj[k]||'').toString().trim();
+      }
+      return '';
+    };
+
+    RAW = rows.filter(r=>getField(r,'FUNCIONARIO')!=='').map((r,i)=>{
+      const diasRaw = getField(r,'DIAS AUSENTES');
+      const dias = parseDias(diasRaw);
+      return {
+        id: i,
+        mes:   getField(r,'MES'),
+        nome:  getField(r,'FUNCIONARIO'),
+        setor: getField(r,'SETOR'),
+        emp:   getField(r,'EMPRESA'),
+        dataI: getField(r,'DATA ATESTADO'),
+        diasRaw, dias,
+        dataF: getField(r,'TERMINO ATESTADO'),
+        cid:   getField(r,'CID'),
+        local: getField(r,'LOCAL DE ATENDIMENTO'),
+        get tipo(){ return detectTipo(this.dias); }
+      };
+    });
+
     populateFilters();
     applyFilters();
     document.getElementById('updTxt').textContent = 'Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -455,8 +469,6 @@ async function loadData(){
     document.getElementById('updTxt').textContent = 'Erro ao carregar';
   }
 }
-
-// FILTERS
 function populateFilters(){
   const setores = [...new Set(RAW.map(r=>r.setor).filter(Boolean))].sort();
   const ordemMeses = ['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
@@ -597,36 +609,6 @@ function login(){
   else{err.style.display='block';}
 }
 function logout(){show('login');document.getElementById('lPw').value='';}
-
-// LOAD DATA
-async function loadData(){
-  document.getElementById('updTxt').textContent = 'Atualizando...';
-  try{
-    const r = await fetch(APPS_URL);
-    const j = await r.json();
-    const rows = j.data || j;
-    RAW = rows.filter(r=>r['FUNCIONÁRIO']&&r['FUNCIONÁRIO'].trim()).map((r,i)=>({
-      id: i,
-      mes:   (r['MÊS']||r['MES']||'').trim(),
-      nome:  (r['FUNCIONÁRIO']||r['FUNCIONARIO']||'').trim(),
-      setor: (r['SETOR']||'').trim(),
-      emp:   (r['EMPRESA']||'').trim(),
-      dataI: (r['DATA ATESTADO']||'').trim(),
-      diasRaw: (r['DIAS AUSENTES']||'').toString().trim(),
-      dias:  parseDias(r['DIAS AUSENTES']),
-      dataF: (r['TÉRMINO ATESTADO']||r['TERMINO ATESTADO']||'').trim(),
-      cid:   (r['CID']||'').trim(),
-      local: (r['LOCAL DE ATENDIMENTO']||'').trim(),
-      get tipo(){ return detectTipo(this.dias); }
-    }));
-    populateFilters();
-    applyFilters();
-    document.getElementById('updTxt').textContent = 'Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-  }catch(e){
-    console.error(e);
-    document.getElementById('updTxt').textContent = 'Erro ao carregar';
-  }
-}
 
 function parseDias(v){
   if(v===null||v===undefined||v==='') return 0;
