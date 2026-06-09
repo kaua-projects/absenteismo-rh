@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Absenteísmo · RH</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Lora:ital@0;1&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --p:#7C3AED;--pd:#4F46E5;--pl:#F3F0FF;--pm:#A78BFA;
+  --bg:#F8F7F4;--sur:#fff;--bor:#E6E3DA;--bors:#C8C4B8;
+  --tx:#18180F;--mu:#706E63;--su:#A8A59A;
+  --ok:#16A34A;--okl:#DCFCE7;--warn:#D97706;--warnl:#FEF3C7;
+  --danger:#D93030;--dangerl:#FEE2E2;--blue:#3A7FD4;--bluel:#EEF5FF;
+  --rn:12px;--sh:0 1px 3px rgba(0,0,0,.07);--shm:0 4px 16px rgba(0,0,0,.08);
+}
+body.dark{--bg:#111110;--sur:#1C1C1A;--bor:#2E2E2A;--tx:#F0EFE8;--mu:#9A9890;--su:#5A5850;--pl:#1a1040;--okl:#052e16;--warnl:#1c1400;--dangerl:#2d0a0a;--bluel:#0d1a2e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Bricolage Grotesque',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;-webkit-font-smoothing:antialiased}
+button{cursor:pointer;font-family:'Bricolage Grotesque',sans-serif}
+input,select{font-family:'Bricolage Grotesque',sans-serif}
+.screen{display:none;min-height:100vh;flex-direction:column}
+.screen.active{display:flex}
+
+/* LOGIN */
+#s-login{align-items:center;justify-content:center;padding:24px;background:#18180F;position:relative;overflow:hidden}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);animation:fl 8s ease-in-out infinite;pointer-events:none}
+.orb1{width:420px;height:420px;top:-100px;right:-80px;background:#7C3AED;opacity:.14}
+.orb2{width:300px;height:300px;bottom:-60px;left:-60px;background:#4F46E5;opacity:.1;animation-delay:-3s}
+.orb3{width:200px;height:200px;top:50%;left:20%;background:#E8671E;opacity:.07;animation-delay:-5s}
+@keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-22px)}}
+.grid-bg{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:52px 52px}
+.lwrap{position:relative;z-index:2;width:100%;max-width:420px}
+.ltag{text-align:center;margin-bottom:24px}
+.ltag-badge{display:inline-flex;align-items:center;gap:7px;background:rgba(124,58,237,.2);border:1px solid rgba(124,58,237,.35);border-radius:99px;padding:6px 16px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+.ldot{width:6px;height:6px;border-radius:50%;background:#A78BFA;animation:pu 2s ease-in-out infinite}
+@keyframes pu{0%,100%{opacity:1}50%{opacity:.3}}
+.lcard{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:36px;backdrop-filter:blur(20px)}
+.ltitle{font-size:22px;font-weight:800;color:#fff;margin-bottom:4px}
+.lsub{font-size:13px;color:rgba(255,255,255,.35);margin-bottom:28px;font-family:'Lora',serif;font-style:italic}
+.lf{margin-bottom:14px}
+.lf label{display:block;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.3);margin-bottom:7px}
+.lf input{width:100%;padding:12px 15px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:10px;font-size:14px;color:#fff;outline:none;transition:border-color .2s}
+.lf input:focus{border-color:#7C3AED}
+.lf input::placeholder{color:rgba(255,255,255,.2)}
+.lbtn{width:100%;margin-top:8px;padding:14px;border:none;border-radius:10px;background:linear-gradient(135deg,#7C3AED,#4F46E5);color:#fff;font-size:15px;font-weight:700;transition:all .2s}
+.lbtn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.lerr{margin-top:10px;font-size:12px;color:#FF8A8A;text-align:center;display:none}
+
+/* TOPBAR */
+.topbar{background:var(--sur);border-bottom:1px solid var(--bor);padding:0 28px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--sh)}
+.tb-l{display:flex;align-items:center;gap:12px}
+.tb-brand{font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px}
+.tb-ic{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#7C3AED,#4F46E5);display:flex;align-items:center;justify-content:center;font-size:14px}
+.tb-txt{background:linear-gradient(135deg,#7C3AED,#4F46E5);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.tb-sep{width:1px;height:18px;background:var(--bor)}
+.tb-ctx{font-size:13px;color:var(--mu)}
+.tb-r{display:flex;align-items:center;gap:10px}
+.tb-upd{font-size:11px;color:var(--su);display:flex;align-items:center;gap:5px}
+.tb-dot{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.btn-sm{padding:6px 12px;border:1px solid var(--bor);border-radius:7px;font-size:12px;color:var(--mu);background:transparent;transition:all .15s}
+.btn-sm:hover{background:var(--bg)}
+.dktog{width:34px;height:19px;background:var(--bor);border-radius:99px;position:relative;border:none;transition:background .2s}
+.dktog.on{background:#7C3AED}
+.dktog::after{content:'';position:absolute;width:13px;height:13px;background:#fff;border-radius:50%;top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.dktog.on::after{transform:translateX(15px)}
+
+/* PAGE */
+.page{padding:24px 28px 60px;max-width:1200px;margin:0 auto;width:100%}
+
+/* HERO */
+.hero{background:linear-gradient(135deg,#4F46E5,#7C3AED);border-radius:18px;padding:24px 28px;margin-bottom:20px;color:#fff;position:relative;overflow:hidden;box-shadow:var(--shm)}
+.hero::before{content:'';position:absolute;top:-30px;right:-30px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.06)}
+.hero::after{content:'';position:absolute;bottom:-40px;right:120px;width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,.04)}
+.hero-inner{position:relative;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.hero h1{font-size:22px;font-weight:800;margin-bottom:3px}
+.hero p{font-size:13px;opacity:.65;font-family:'Lora',serif;font-style:italic}
+
+/* FILTERS */
+.filters{background:var(--sur);border:1px solid var(--bor);border-radius:var(--rn);padding:16px 20px;margin-bottom:20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;box-shadow:var(--sh)}
+.filters label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mu)}
+.filter-select{padding:8px 12px;border:1px solid var(--bor);border-radius:8px;font-size:13px;color:var(--tx);background:var(--sur);outline:none;transition:border-color .15s;min-width:140px}
+.filter-select:focus{border-color:var(--p)}
+.filter-sep{width:1px;height:24px;background:var(--bor)}
+.btn-clear{padding:8px 14px;border:1px solid var(--bor);border-radius:8px;font-size:12px;color:var(--mu);background:transparent;transition:all .15s}
+.btn-clear:hover{background:var(--bg);color:var(--tx)}
+.filter-count{font-size:12px;color:var(--mu);margin-left:auto}
+.filter-count strong{color:var(--p);font-weight:700}
+
+/* BIG STATS */
+.bstats{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:20px}
+.bs{background:var(--sur);border:1px solid var(--bor);border-radius:var(--rn);padding:16px 18px;box-shadow:var(--sh);position:relative;overflow:hidden}
+.bs::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--rn) var(--rn) 0 0}
+.bs.pu::before{background:linear-gradient(90deg,#7C3AED,#4F46E5)}
+.bs.re::before{background:linear-gradient(90deg,#EF4444,#DC2626)}
+.bs.am::before{background:linear-gradient(90deg,#F59E0B,#D97706)}
+.bs.bl::before{background:linear-gradient(90deg,#3A7FD4,#1A4A8A)}
+.bs.ok::before{background:linear-gradient(90deg,#16A34A,#15803D)}
+.bs-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);margin-bottom:7px}
+.bs-val{font-size:30px;font-weight:800;line-height:1;color:var(--tx)}
+.bs.re .bs-val{color:var(--danger)}
+.bs.am .bs-val{color:var(--warn)}
+.bs-sub{font-size:11px;color:var(--mu);margin-top:3px}
+
+/* GRID */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.g3{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px}
+
+/* CARD */
+.card{background:var(--sur);border:1px solid var(--bor);border-radius:var(--rn);overflow:hidden;box-shadow:var(--sh)}
+.card-hd{padding:14px 20px;border-bottom:1px solid var(--bor);display:flex;align-items:center;justify-content:space-between}
+.card-hd h2{font-size:13px;font-weight:700;color:var(--tx)}
+.card-hd p{font-size:11px;color:var(--mu);margin-top:2px}
+.chart-wrap{padding:18px}
+.chart-wrap canvas{max-height:220px}
+
+/* CHIPS */
+.chip{font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px}
+.ch-pu{background:var(--pl);color:#7C3AED}
+.ch-re{background:var(--dangerl);color:var(--danger)}
+.ch-am{background:var(--warnl);color:var(--warn)}
+.ch-ok{background:var(--okl);color:var(--ok)}
+.ch-bl{background:var(--bluel);color:var(--blue)}
+.ch-gr{background:var(--bg);color:var(--mu);border:1px solid var(--bor)}
+
+/* TOP TABLE */
+.top-list{padding:8px 0}
+.top-item{padding:11px 18px;border-bottom:1px solid var(--bor);display:flex;align-items:center;gap:12px}
+.top-item:last-child{border-bottom:none}
+.top-rank{width:24px;height:24px;border-radius:50%;background:var(--pl);color:#7C3AED;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.top-rank.r1{background:linear-gradient(135deg,#F59E0B,#D97706);color:#fff}
+.top-rank.r2{background:linear-gradient(135deg,#9CA3AF,#6B7280);color:#fff}
+.top-rank.r3{background:linear-gradient(135deg,#CD7C3A,#A0522D);color:#fff}
+.top-info{flex:1;min-width:0}
+.top-name{font-size:13px;font-weight:700;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-meta{font-size:11px;color:var(--mu);margin-top:1px}
+.top-val{flex-shrink:0;text-align:right}
+.top-dias{font-size:15px;font-weight:800;color:var(--danger)}
+.top-occ{font-size:11px;color:var(--mu)}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto;max-height:400px;overflow-y:auto}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{padding:9px 14px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--mu);border-bottom:1px solid var(--bor);background:var(--bg);position:sticky;top:0}
+.tbl td{padding:10px 14px;font-size:13px;color:var(--tx);border-bottom:1px solid var(--bor)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:var(--bg)}
+
+/* SETOR GRID */
+.setor-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:16px}
+.setor-card{background:var(--bg);border:1px solid var(--bor);border-radius:10px;padding:14px}
+.setor-name{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);margin-bottom:10px}
+.setor-row{display:flex;justify-content:space-between;margin-bottom:5px;font-size:12px}
+.setor-row span:first-child{color:var(--mu)}
+.setor-row span.re{color:var(--danger);font-weight:700}
+.setor-row span.am{color:var(--warn);font-weight:700}
+.setor-bar{width:100%;height:4px;background:var(--bor);border-radius:99px;margin-top:8px;overflow:hidden}
+.setor-bar-fill{height:4px;border-radius:99px;background:linear-gradient(90deg,#7C3AED,#4F46E5)}
+
+/* LOADER / EMPTY */
+.loader{text-align:center;padding:36px 20px;color:var(--mu)}
+.spin{width:24px;height:24px;border:2px solid var(--bor);border-top-color:#7C3AED;border-radius:50%;animation:sp .7s linear infinite;margin:0 auto 10px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:36px 20px;color:var(--mu)}
+.empty .ei{font-size:28px;margin-bottom:8px}
+
+/* MOBILE */
+@media(max-width:900px){.bstats{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:768px){
+  .page{padding:14px 14px 50px}
+  .topbar{padding:0 14px}
+  .bstats{grid-template-columns:1fr 1fr}
+  .g2,.g3{grid-template-columns:1fr}
+  .setor-grid{grid-template-columns:1fr 1fr}
+  .hero-inner{flex-direction:column;align-items:flex-start}
+  .filters{gap:8px}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="screen active" id="s-login">
+  <div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div>
+  <div class="grid-bg"></div>
+  <div class="lwrap">
+    <div class="ltag"><div class="ltag-badge"><span class="ldot"></span>Dashboard RH · Absenteísmo</div></div>
+    <div class="lcard">
+      <div class="ltitle">Controle de Absenteísmo</div>
+      <div class="lsub">Gestão de Pessoas · Faltas e Afastamentos</div>
+      <div class="lf"><label>Usuário</label><input type="text" id="lUser" placeholder="rh" onkeydown="if(event.key==='Enter')login()"/></div>
+      <div class="lf"><label>Senha</label><input type="password" id="lPw" placeholder="••••••••" onkeydown="if(event.key==='Enter')login()"/></div>
+      <button class="lbtn" onclick="login()">Acessar Dashboard →</button>
+      <div class="lerr" id="lerr">Credenciais incorretas.</div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="screen" id="s-dash">
+  <div class="topbar">
+    <div class="tb-l">
+      <div class="tb-brand"><div class="tb-ic">📉</div><span class="tb-txt">Absenteísmo</span></div>
+      <div class="tb-sep"></div>
+      <div class="tb-ctx">Gestão de Pessoas · RH</div>
+    </div>
+    <div class="tb-r">
+      <div class="tb-upd"><div class="tb-dot"></div><span id="updTxt">Atualizado agora</span></div>
+      <button class="btn-sm" onclick="loadData()">↻ Atualizar</button>
+      <button class="btn-sm" onclick="logout()">Sair</button>
+      <button class="dktog" id="dktog" onclick="darkMode()"></button>
+    </div>
+  </div>
+
+  <div class="page">
+    <!-- HERO -->
+    <div class="hero">
+      <div class="hero-inner">
+        <div>
+          <h1 id="heroTitle">Carregando...</h1>
+          <p id="heroSub">Gestão de Pessoas · Faltas Justificadas e Afastamentos Médicos</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILTERS -->
+    <div class="filters">
+      <label>Filtros:</label>
+      <select class="filter-select" id="fEmp" onchange="applyFilters()">
+        <option value="">Todas as empresas</option>
+        <option>Rymo</option>
+        <option>MMA</option>
+      </select>
+      <select class="filter-select" id="fSetor" onchange="applyFilters()">
+        <option value="">Todos os setores</option>
+      </select>
+      <select class="filter-select" id="fTipo" onchange="applyFilters()">
+        <option value="">Todos os tipos</option>
+        <option>Atestado Médico</option>
+        <option>Declaração de Comparecimento</option>
+      </select>
+      <select class="filter-select" id="fMes" onchange="applyFilters()">
+        <option value="">Todos os meses</option>
+      </select>
+      <div class="filter-sep"></div>
+      <button class="btn-clear" onclick="clearFilters()">✕ Limpar</button>
+      <div class="filter-count">Exibindo <strong id="filterCount">0</strong> registros</div>
+    </div>
+
+    <!-- BIG STATS -->
+    <div class="bstats">
+      <div class="bs pu"><div class="bs-lbl">Total Registros</div><div class="bs-val" id="stTotal">—</div><div class="bs-sub">Ocorrências</div></div>
+      <div class="bs re"><div class="bs-lbl">Dias Ausentes</div><div class="bs-val" id="stDias">—</div><div class="bs-sub">Total de dias</div></div>
+      <div class="bs am"><div class="bs-lbl">Atestados</div><div class="bs-val" id="stAtest">—</div><div class="bs-sub">1 dia ou mais</div></div>
+      <div class="bs bl"><div class="bs-lbl">Declarações</div><div class="bs-val" id="stDecl">—</div><div class="bs-sub">Parcial/horas</div></div>
+      <div class="bs ok"><div class="bs-lbl">Colaboradores</div><div class="bs-val" id="stColab">—</div><div class="bs-sub">Afetados</div></div>
+    </div>
+
+    <!-- TAXA ABSENTEÍSMO -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px">
+      <div class="bs" style="border-top:3px solid #7C3AED">
+        <div class="bs-lbl">Taxa Geral de Absenteísmo</div>
+        <div class="bs-val" id="stTaxa" style="color:#7C3AED">—</div>
+        <div class="bs-sub">Sobre total de colaboradores</div>
+      </div>
+      <div class="bs" style="border-top:3px solid #3A7FD4">
+        <div class="bs-lbl">Taxa Rymo (110 ativos)</div>
+        <div class="bs-val" id="stTaxaRymo" style="color:#3A7FD4">—</div>
+        <div class="bs-sub">22 dias úteis/mês</div>
+      </div>
+      <div class="bs" style="border-top:3px solid #E8671E">
+        <div class="bs-lbl">Taxa MMA (50 ativos)</div>
+        <div class="bs-val" id="stTaxaMMA" style="color:#E8671E">—</div>
+        <div class="bs-sub">22 dias úteis/mês</div>
+      </div>
+    </div>
+
+    <!-- CHARTS ROW 1 -->
+    <div class="g3">
+      <div class="card">
+        <div class="card-hd"><div><h2>📅 Evolução Mensal</h2><p>Dias ausentes por mês</p></div></div>
+        <div class="chart-wrap"><canvas id="chartMensal"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><div><h2>📊 Por Tipo</h2><p>Falta vs Afastamento</p></div></div>
+        <div class="chart-wrap"><canvas id="chartTipo"></canvas></div>
+      </div>
+    </div>
+
+    <!-- CHARTS ROW 2 -->
+    <div class="g2" style="margin-bottom:16px">
+      <div class="card">
+        <div class="card-hd"><div><h2>🏢 Por Setor</h2><p>Dias ausentes por área</p></div></div>
+        <div class="chart-wrap"><canvas id="chartSetor"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><div><h2>🏭 Rymo vs MMA</h2><p>Comparativo entre empresas</p></div></div>
+        <div class="chart-wrap"><canvas id="chartEmp"></canvas></div>
+      </div>
+    </div>
+
+    <!-- SETOR OVERVIEW + TOP COLABORADORES -->
+    <div class="g2" style="margin-bottom:16px">
+      <div class="card">
+        <div class="card-hd"><div><h2>📂 Visão por Setor</h2><p>Resumo de ausências por área</p></div></div>
+        <div class="setor-grid" id="setorGrid"><div class="loader" style="grid-column:1/-1"><div class="spin"></div></div></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><div><h2>🏆 Mais Ausentes</h2><p>Colaboradores com mais dias</p></div></div>
+        <div class="top-list" id="topList"><div class="loader"><div class="spin"></div></div></div>
+      </div>
+    </div>
+
+    <!-- FULL TABLE -->
+    <div class="card">
+      <div class="card-hd">
+        <div><h2>📋 Todos os Registros</h2><p>Histórico completo de ocorrências</p></div>
+        <span class="chip ch-pu" id="tblCount">0</span>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr>
+            <th>Mês</th><th>Funcionário</th><th>Setor</th><th>Empresa</th>
+            <th>Tipo</th><th>Data</th><th>Dias</th><th>Término</th><th>CID</th><th>Local</th>
+          </tr></thead>
+          <tbody id="tblBody"><tr><td colspan="10"><div class="loader"><div class="spin"></div></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const APPS_URL = 'https://script.google.com/macros/s/AKfycbzs5Q64nVvy50Ul3EuGQSVGY4SZAbEDjRfRSkW3RA4AmNQ2NHMHbZegizHXrrBuT6k3Lw/exec';
+const RH_USER = 'rh', RH_PW = 'rh2024';
+const ATIVOS = { rymo: 110, mma: 50, total: 160 };
+const DIAS_UTEIS = 22;
+
+let RAW = [], FILTERED = [], charts = [];
+
+// DARK MODE
+function darkMode(){
+  const on = document.body.classList.toggle('dark');
+  localStorage.setItem('abs_dark', on?'1':'0');
+  document.getElementById('dktog').classList.toggle('on', on);
+  rebuildCharts();
+}
+window.addEventListener('load', () => {
+  if(localStorage.getItem('abs_dark')==='1'){
+    document.body.classList.add('dark');
+    document.getElementById('dktog').classList.add('on');
+  }
+});
+
+// SCREENS
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('s-'+id).classList.add('active');window.scrollTo(0,0);}
+
+// LOGIN
+function login(){
+  const u = document.getElementById('lUser').value.trim().toLowerCase();
+  const p = document.getElementById('lPw').value;
+  const err = document.getElementById('lerr');
+  err.style.display = 'none';
+  if((u===RH_USER||u==='rh@rymo.com.br')&&p===RH_PW){show('dash');loadData();}
+  else{err.style.display='block';}
+}
+function logout(){show('login');document.getElementById('lPw').value='';}
+
+// PARSE DIAS
+function parseDias(v){
+  if(v===null||v===undefined||v==='') return 0;
+  const s = v.toString().trim();
+  if(!s) return 0;
+
+  const up = s.toUpperCase();
+
+  // Palavras: "A TARDE", "MANHÃ", "TARDE"
+  if(up.includes('TARDE')||up.includes('MANHÃ')||up.includes('MANHA')) return 0.5;
+
+  // Intervalo de horas: "8H-11H", "15:30-17H", "12:30 - 14:30"
+  if(s.includes('-')){
+    const parts = s.split('-').map(p=>p.trim());
+    if(parts.length===2 && (parts[0].includes(':')||parts[0].toUpperCase().includes('H')||parts[1].includes(':')||parts[1].toUpperCase().includes('H'))){
+      const toMin = h=>{
+        const clean = h.replace(/H$/i,'').replace(/H/i,':').trim();
+        const [hr,mn] = clean.split(':').map(Number);
+        return (isNaN(hr)?0:hr)*60+(isNaN(mn)?0:mn);
+      };
+      const diff = toMin(parts[1])-toMin(parts[0]);
+      return diff>0 ? Math.round((diff/480)*10)/10 : 0.25;
+    }
+    // Número com hífen não é intervalo de horas
+  }
+
+  // Horário único: "16:56"
+  if(/^\d{1,2}:\d{2}$/.test(s)) return 0.25;
+
+  // Contém H mas sem hífen: "13H-18H" já tratado acima
+  if(up.includes('H')&&s.includes('-')){
+    const parts = s.split('-').map(p=>p.trim());
+    const toMin = h=>{const clean=h.replace(/H$/i,'').replace(/H/i,':').trim();const[hr,mn]=clean.split(':').map(Number);return(isNaN(hr)?0:hr)*60+(isNaN(mn)?0:mn);};
+    const diff=toMin(parts[1])-toMin(parts[0]);
+    return diff>0?Math.round((diff/480)*10)/10:0.25;
+  }
+
+  // Número direto
+  const n = parseFloat(s.replace(',','.'));
+  return isNaN(n) ? 0 : n;
+}
+
+// AUTO-DETECTA TIPO pelo valor de dias
+function detectTipo(dias){
+  return dias >= 1 ? 'Atestado Médico' : 'Declaração de Comparecimento';
+}
+
+// TAXA DE ABSENTEÍSMO
+function calcTaxa(dias, emp, mes){
+  // Se filtro de mês ativo, usa 1 mês; senão divide pelos meses únicos
+  const mesesAtivos = mes ? 1 : [...new Set(RAW.map(r=>r.mes).filter(Boolean))].length || 1;
+  let ativos;
+  if(emp.toLowerCase()==='rymo') ativos = ATIVOS.rymo;
+  else if(emp.toLowerCase()==='mma') ativos = ATIVOS.mma;
+  else ativos = ATIVOS.total;
+  const base = ativos * DIAS_UTEIS * mesesAtivos;
+  return base > 0 ? ((dias/base)*100).toFixed(2) : '0.00';
+}
+
+// LOAD DATA
+async function loadData(){
+  document.getElementById('updTxt').textContent = 'Atualizando...';
+  try{
+    const r = await fetch(APPS_URL);
+    const j = await r.json();
+    const rows = j.data || j;
+    RAW = rows.filter(r=>r['FUNCIONÁRIO']&&r['FUNCIONÁRIO'].trim()).map((r,i)=>({
+      id: i,
+      mes:   (r['MÊS']||r['MES']||'').trim(),
+      nome:  (r['FUNCIONÁRIO']||r['FUNCIONARIO']||'').trim(),
+      setor: (r['SETOR']||'').trim(),
+      emp:   (r['EMPRESA']||'').trim(),
+      dataI: (r['DATA ATESTADO']||'').trim(),
+      diasRaw: (r['DIAS AUSENTES']||'').toString().trim(),
+      dias:  parseDias(r['DIAS AUSENTES']),
+      dataF: (r['TÉRMINO ATESTADO']||r['TERMINO ATESTADO']||'').trim(),
+      cid:   (r['CID']||'').trim(),
+      local: (r['LOCAL DE ATENDIMENTO']||'').trim(),
+      get tipo(){ return detectTipo(this.dias); }
+    }));
+    populateFilters();
+    applyFilters();
+    document.getElementById('updTxt').textContent = 'Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  }catch(e){
+    console.error(e);
+    document.getElementById('updTxt').textContent = 'Erro ao carregar';
+  }
+}
+
+// FILTERS
+function populateFilters(){
+  const setores = [...new Set(RAW.map(r=>r.setor).filter(Boolean))].sort();
+  const ordemMeses = ['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
+  const meses = [...new Set(RAW.map(r=>r.mes).filter(Boolean))].sort((a,b)=>ordemMeses.indexOf(a.toUpperCase())-ordemMeses.indexOf(b.toUpperCase()));
+
+  const fSetor = document.getElementById('fSetor');
+  fSetor.innerHTML = '<option value="">Todos os setores</option>';
+  setores.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;fSetor.appendChild(o);});
+
+  const fMes = document.getElementById('fMes');
+  fMes.innerHTML = '<option value="">Todos os meses</option>';
+  meses.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;fMes.appendChild(o);});
+}
+
+function applyFilters(){
+  const emp   = document.getElementById('fEmp').value;
+  const setor = document.getElementById('fSetor').value;
+  const tipo  = document.getElementById('fTipo').value;
+  const mes   = document.getElementById('fMes').value;
+
+  FILTERED = RAW.filter(r =>
+    (!emp   || r.emp.toLowerCase()===emp.toLowerCase()) &&
+    (!setor || r.setor===setor) &&
+    (!tipo  || r.tipo===tipo) &&
+    (!mes   || r.mes.toUpperCase()===mes.toUpperCase())
+  );
+  document.getElementById('filterCount').textContent = FILTERED.length;
+  renderAll();
+}
+
+function clearFilters(){
+  ['fEmp','fSetor','fTipo','fMes'].forEach(id=>document.getElementById(id).value='');
+  applyFilters();
+}
+
+// RENDER
+function renderAll(){
+  const data = FILTERED;
+  const h = new Date().getHours();
+  const gr = h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
+  document.getElementById('heroTitle').textContent = gr+', RH! 📉';
+
+  const totalDias = data.reduce((s,r)=>s+r.dias, 0);
+  const atestados = data.filter(r=>r.tipo==='Atestado Médico').length;
+  const declaracoes = data.filter(r=>r.tipo==='Declaração de Comparecimento').length;
+  const colabs = [...new Set(data.map(r=>r.nome))].length;
+
+  // Taxa de absenteísmo
+  const empFiltro = document.getElementById('fEmp').value;
+  const mesFiltro = document.getElementById('fMes').value;
+  const taxa = calcTaxa(totalDias, empFiltro||'total', mesFiltro);
+  const taxaRymo = calcTaxa(data.filter(r=>r.emp.toLowerCase()==='rymo').reduce((s,r)=>s+r.dias,0),'rymo',mesFiltro);
+  const taxaMMA  = calcTaxa(data.filter(r=>r.emp.toLowerCase()==='mma').reduce((s,r)=>s+r.dias,0),'mma',mesFiltro);
+
+  document.getElementById('stTotal').textContent   = data.length;
+  document.getElementById('stDias').textContent    = totalDias%1===0?totalDias:totalDias.toFixed(1);
+  document.getElementById('stAtest').textContent   = atestados;
+  document.getElementById('stDecl').textContent    = declaracoes;
+  document.getElementById('stColab').textContent   = colabs;
+  document.getElementById('stTaxa').textContent    = taxa+'%';
+  document.getElementById('stTaxaRymo').textContent= taxaRymo+'%';
+  document.getElementById('stTaxaMMA').textContent = taxaMMA+'%';
+  document.getElementById('tblCount').textContent  = data.length;
+
+  // setor grid
+  const setores = [...new Set(RAW.map(r=>r.setor).filter(Boolean))].sort();
+  document.getElementById('setorGrid').innerHTML = setores.map(s=>{
+    const col = data.filter(r=>r.setor===s);
+    const dias = col.reduce((a,r)=>a+r.dias,0);
+    const maxDias = Math.max(...setores.map(sx=>data.filter(r=>r.setor===sx).reduce((a,r)=>a+r.dias,0)),1);
+    const pct = Math.round((dias/maxDias)*100);
+    return`<div class="setor-card">
+      <div class="setor-name">${s}</div>
+      <div class="setor-row"><span>Ocorrências</span><span>${col.length}</span></div>
+      <div class="setor-row"><span>Dias ausentes</span><span class="${dias>5?'re':dias>2?'am':''}">${dias%1===0?dias:dias.toFixed(1)}</span></div>
+      <div class="setor-row"><span>Atestados</span><span>${col.filter(r=>r.tipo==='Atestado Médico').length}</span></div>
+      <div class="setor-row"><span>Declarações</span><span>${col.filter(r=>r.tipo==='Declaração de Comparecimento').length}</span></div>
+      <div class="setor-bar"><div class="setor-bar-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('')||'<div class="empty" style="grid-column:1/-1"><p>Nenhum dado</p></div>';
+
+  // top colaboradores
+  const byColab = {};
+  data.forEach(r=>{
+    if(!byColab[r.nome]) byColab[r.nome]={nome:r.nome,setor:r.setor,emp:r.emp,dias:0,occ:0};
+    byColab[r.nome].dias+=r.dias;
+    byColab[r.nome].occ++;
+  });
+  const top = Object.values(byColab).sort((a,b)=>b.dias-a.dias).slice(0,8);
+  document.getElementById('topList').innerHTML = top.length ? top.map((c,i)=>`
+    <div class="top-item">
+      <div class="top-rank ${i===0?'r1':i===1?'r2':i===2?'r3':''}">${i+1}</div>
+      <div class="top-info"><div class="top-name">${c.nome}</div><div class="top-meta">${c.setor} · ${c.emp}</div></div>
+      <div class="top-val"><div class="top-dias">${c.dias%1===0?c.dias:c.dias.toFixed(1)}d</div><div class="top-occ">${c.occ} ocorr.</div></div>
+    </div>`).join('') : '<div class="empty"><div class="ei">✅</div><p>Sem registros</p></div>';
+
+  // table
+  document.getElementById('tblBody').innerHTML = data.length ? data.map(r=>`<tr>
+    <td>${r.mes}</td>
+    <td><strong>${r.nome}</strong></td>
+    <td>${r.setor}</td>
+    <td>${r.emp}</td>
+    <td><span class="chip ${r.tipo==='Atestado Médico'?'ch-re':'ch-am'}">${r.tipo}</span></td>
+    <td>${r.dataI}</td>
+    <td><strong>${r.diasRaw}</strong></td>
+    <td>${r.dataF}</td>
+    <td>${r.cid||'—'}</td>
+    <td>${r.local||'—'}</td>
+  </tr>`).join('') : '<tr><td colspan="10"><div class="empty"><div class="ei">📭</div><p>Nenhum registro</p></div></td></tr>';
+
+  rebuildCharts();
+}
+
+// DARK MODE
+function darkMode(){
+  const on = document.body.classList.toggle('dark');
+  localStorage.setItem('abs_dark', on?'1':'0');
+  document.getElementById('dktog').classList.toggle('on', on);
+  rebuildCharts();
+}
+window.addEventListener('load', () => {
+  if(localStorage.getItem('abs_dark')==='1'){
+    document.body.classList.add('dark');
+    document.getElementById('dktog').classList.add('on');
+  }
+});
+
+// SCREENS
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('s-'+id).classList.add('active');window.scrollTo(0,0);}
+
+// LOGIN
+function login(){
+  const u = document.getElementById('lUser').value.trim().toLowerCase();
+  const p = document.getElementById('lPw').value;
+  const err = document.getElementById('lerr');
+  err.style.display = 'none';
+  if((u===RH_USER||u==='rh@rymo.com.br')&&p===RH_PW){show('dash');loadData();}
+  else{err.style.display='block';}
+}
+function logout(){show('login');document.getElementById('lPw').value='';}
+
+// LOAD DATA
+async function loadData(){
+  document.getElementById('updTxt').textContent = 'Atualizando...';
+  try{
+    const r = await fetch(APPS_URL);
+    const j = await r.json();
+    const rows = j.data || j;
+    RAW = rows.filter(r=>r['FUNCIONÁRIO']&&r['FUNCIONÁRIO'].trim()).map((r,i)=>({
+      id: i,
+      mes:   (r['MÊS']||r['MES']||'').trim(),
+      nome:  (r['FUNCIONÁRIO']||r['FUNCIONARIO']||'').trim(),
+      setor: (r['SETOR']||'').trim(),
+      emp:   (r['EMPRESA']||'').trim(),
+      dataI: (r['DATA ATESTADO']||'').trim(),
+      diasRaw: (r['DIAS AUSENTES']||'').toString().trim(),
+      dias:  parseDias(r['DIAS AUSENTES']),
+      dataF: (r['TÉRMINO ATESTADO']||r['TERMINO ATESTADO']||'').trim(),
+      cid:   (r['CID']||'').trim(),
+      local: (r['LOCAL DE ATENDIMENTO']||'').trim(),
+      get tipo(){ return detectTipo(this.dias); }
+    }));
+    populateFilters();
+    applyFilters();
+    document.getElementById('updTxt').textContent = 'Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  }catch(e){
+    console.error(e);
+    document.getElementById('updTxt').textContent = 'Erro ao carregar';
+  }
+}
+
+function parseDias(v){
+  if(v===null||v===undefined||v==='') return 0;
+  const s = v.toString().trim();
+  if(!s) return 0;
+
+  // Número direto: "1", "2", "14"
+  const n = parseFloat(s.replace(',','.'));
+  if(!isNaN(n) && !s.includes('-') && !s.includes('H') && !s.includes(':') && !s.toUpperCase().includes('MANHÃ') && !s.toUpperCase().includes('TARDE')) return n;
+
+  // Palavras: "A TARDE", "MANHÃ", "TARDE", "MANHA"
+  const up = s.toUpperCase();
+  if(up.includes('TARDE')||up.includes('MANHÃ')||up.includes('MANHA')) return 0.5;
+
+  // Intervalo de horas: "8H-11H", "08H-12:30", "15:30-17H", "12:30 - 14:30", "16:14-17:22"
+  if(s.includes('-')){
+    const parts = s.split('-').map(p=>p.trim());
+    if(parts.length===2){
+      const toMin = h=>{
+        const clean = h.replace(/H$/i,'').replace('H',':').replace(',','.');
+        const [hr,mn] = clean.split(':').map(Number);
+        return (isNaN(hr)?0:hr)*60 + (isNaN(mn)?0:mn);
+      };
+      const diff = toMin(parts[1]) - toMin(parts[0]);
+      if(diff>0) return diff>=240 ? 0.5 : 0.25;
+      return 0.25;
+    }
+  }
+
+  // Horário único: "16:56" (saída antecipada)
+  if(s.includes(':')&&!s.includes('-')) return 0.25;
+
+  // Fallback: tenta número
+  const fb = parseFloat(s);
+  return isNaN(fb) ? 0 : fb;
+}
+
+// FILTERS
+function populateFilters(){
+  const setores = [...new Set(RAW.map(r=>r.setor).filter(Boolean))].sort();
+  const meses = [...new Set(RAW.map(r=>r.mes).filter(Boolean))];
+  const ordemMeses = ['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
+  meses.sort((a,b)=>ordemMeses.indexOf(a.toUpperCase())-ordemMeses.indexOf(b.toUpperCase()));
+
+  const fSetor = document.getElementById('fSetor');
+  fSetor.innerHTML = '<option value="">Todos os setores</option>';
+  setores.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;fSetor.appendChild(o);});
+
+  const fMes = document.getElementById('fMes');
+  fMes.innerHTML = '<option value="">Todos os meses</option>';
+  meses.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;fMes.appendChild(o);});
+}
+
+function applyFilters(){
+  const emp   = document.getElementById('fEmp').value;
+  const setor = document.getElementById('fSetor').value;
+  const tipo  = document.getElementById('fTipo').value;
+  const mes   = document.getElementById('fMes').value;
+
+  FILTERED = RAW.filter(r =>
+    (!emp   || r.emp.toLowerCase()===emp.toLowerCase()) &&
+    (!setor || r.setor===setor) &&
+    (!tipo  || r.tipo===tipo) &&
+    (!mes   || r.mes.toUpperCase()===mes.toUpperCase())
+  );
+  document.getElementById('filterCount').textContent = FILTERED.length;
+  renderAll();
+}
+
+function clearFilters(){
+  ['fEmp','fSetor','fTipo','fMes'].forEach(id=>document.getElementById(id).value='');
+  applyFilters();
+}
+
+// RENDER
+function renderAll(){
+  const data = FILTERED;
+  const h = new Date().getHours();
+  const gr = h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
+  document.getElementById('heroTitle').textContent = gr+', RH! 📉';
+
+  // stats
+  const totalDias = data.reduce((s,r)=>s+r.dias, 0);
+  const faltas = data.filter(r=>r.tipo==='Falta Justificada').length;
+  const afast  = data.filter(r=>r.tipo==='Afastamento Médico').length;
+  const colabs = [...new Set(data.map(r=>r.nome))].length;
+  document.getElementById('stTotal').textContent = data.length;
+  document.getElementById('stDias').textContent  = totalDias % 1 === 0 ? totalDias : totalDias.toFixed(1);
+  document.getElementById('stFaltas').textContent= faltas;
+  document.getElementById('stAfast').textContent = afast;
+  document.getElementById('stColab').textContent = colabs;
+  document.getElementById('tblCount').textContent= data.length;
+
+  // setor grid
+  const setores = [...new Set(RAW.map(r=>r.setor).filter(Boolean))].sort();
+  document.getElementById('setorGrid').innerHTML = setores.map(s=>{
+    const col = data.filter(r=>r.setor===s);
+    const dias = col.reduce((a,r)=>a+r.dias, 0);
+    const maxDias = Math.max(...setores.map(sx=>data.filter(r=>r.setor===sx).reduce((a,r)=>a+r.dias,0)),1);
+    const pct = Math.round((dias/maxDias)*100);
+    return`<div class="setor-card">
+      <div class="setor-name">${s}</div>
+      <div class="setor-row"><span>Ocorrências</span><span>${col.length}</span></div>
+      <div class="setor-row"><span>Dias ausentes</span><span class="${dias>5?'re':dias>2?'am':''}">${dias%1===0?dias:dias.toFixed(1)}</span></div>
+      <div class="setor-row"><span>Colaboradores</span><span>${[...new Set(col.map(r=>r.nome))].length}</span></div>
+      <div class="setor-bar"><div class="setor-bar-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('') || '<div class="empty" style="grid-column:1/-1"><p>Nenhum dado</p></div>';
+
+  // top colaboradores
+  const byColab = {};
+  data.forEach(r=>{
+    if(!byColab[r.nome]) byColab[r.nome]={nome:r.nome,setor:r.setor,dias:0,occ:0};
+    byColab[r.nome].dias+=r.dias;
+    byColab[r.nome].occ++;
+  });
+  const top = Object.values(byColab).sort((a,b)=>b.dias-a.dias).slice(0,8);
+  document.getElementById('topList').innerHTML = top.length ? top.map((c,i)=>`
+    <div class="top-item">
+      <div class="top-rank ${i===0?'r1':i===1?'r2':i===2?'r3':''}">${i+1}</div>
+      <div class="top-info"><div class="top-name">${c.nome}</div><div class="top-meta">${c.setor}</div></div>
+      <div class="top-val"><div class="top-dias">${c.dias%1===0?c.dias:c.dias.toFixed(1)}d</div><div class="top-occ">${c.occ} ocorr.</div></div>
+    </div>`).join('') : '<div class="empty"><div class="ei">✅</div><p>Sem registros</p></div>';
+
+  // table
+  document.getElementById('tblBody').innerHTML = data.length ? data.map(r=>`<tr>
+    <td>${r.mes}</td>
+    <td><strong>${r.nome}</strong></td>
+    <td>${r.setor}</td>
+    <td>${r.emp}</td>
+    <td><span class="chip ${r.tipo==='Atestado Médico'?'ch-re':'ch-am'}">${r.tipo}</span></td>
+    <td>${r.dataI}</td>
+    <td><strong>${r.diasRaw||r.dias}</strong></td>
+    <td>${r.dataF}</td>
+    <td>${r.cid||'—'}</td>
+    <td>${r.local||'—'}</td>
+  </tr>`).join('') : '<tr><td colspan="10"><div class="empty"><div class="ei">📭</div><p>Nenhum registro encontrado</p></div></td></tr>';
+
+  rebuildCharts();
+}
+
+// CHARTS
+function rebuildCharts(){
+  charts.forEach(c=>{try{c.destroy()}catch(e){}});charts=[];
+  const isDark = document.body.classList.contains('dark');
+  const gridColor = isDark?'rgba(255,255,255,.06)':'rgba(0,0,0,.06)';
+  const textColor = isDark?'#9A9890':'#706E63';
+  Chart.defaults.color = textColor;
+  Chart.defaults.font.family = 'Bricolage Grotesque';
+
+  const data = FILTERED;
+  const ordemMeses = ['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
+
+  // mensal
+  const meses = [...new Set(RAW.map(r=>r.mes).filter(Boolean))].sort((a,b)=>ordemMeses.indexOf(a.toUpperCase())-ordemMeses.indexOf(b.toUpperCase()));
+  const c1 = document.getElementById('chartMensal');
+  if(c1) charts.push(new Chart(c1,{type:'bar',data:{
+    labels: meses,
+    datasets:[
+      {label:'Atestado Médico',data:meses.map(m=>data.filter(r=>r.mes.toUpperCase()===m.toUpperCase()&&r.tipo==='Atestado Médico').reduce((a,r)=>a+r.dias,0)),backgroundColor:'rgba(217,48,48,.8)',borderRadius:5},
+      {label:'Declaração de Comparecimento',data:meses.map(m=>data.filter(r=>r.mes.toUpperCase()===m.toUpperCase()&&r.tipo==='Declaração de Comparecimento').reduce((a,r)=>a+r.dias,0)),backgroundColor:'rgba(217,119,6,.8)',borderRadius:5}
+    ]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{font:{size:11}}}},scales:{x:{grid:{color:gridColor},ticks:{font:{size:11}}},y:{grid:{color:gridColor},ticks:{font:{size:11},stepSize:1}}},interaction:{mode:'index',intersect:false}}}));
+
+  const atestados2 = data.filter(r=>r.tipo==='Atestado Médico').length;
+  const declaracoes2 = data.filter(r=>r.tipo==='Declaração de Comparecimento').length;
+  const c2 = document.getElementById('chartTipo');
+  if(c2) charts.push(new Chart(c2,{type:'doughnut',data:{
+    labels:['Atestado Médico','Declaração de Comparecimento'],
+    datasets:[{data:[atestados2,declaracoes2],backgroundColor:['#EF4444','#F59E0B'],borderWidth:0,hoverOffset:5}]
+  },options:{responsive:true,plugins:{legend:{position:'bottom',labels:{padding:14,font:{size:11}}}},cutout:'65%'}}));
+
+  // setor bar
+  const setores = [...new Set(RAW.map(r=>r.setor).filter(Boolean))].sort();
+  const c3 = document.getElementById('chartSetor');
+  if(c3) charts.push(new Chart(c3,{type:'bar',data:{
+    labels: setores,
+    datasets:[{label:'Dias ausentes',data:setores.map(s=>data.filter(r=>r.setor===s).reduce((a,r)=>a+r.dias,0)),backgroundColor:'rgba(124,58,237,.8)',borderRadius:5}]
+  },options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:gridColor},ticks:{font:{size:11}}},y:{grid:{color:gridColor},ticks:{font:{size:11}}}}}}));
+
+  // empresa
+  const emps = [...new Set(RAW.map(r=>r.emp).filter(Boolean))];
+  const c4 = document.getElementById('chartEmp');
+  if(c4) charts.push(new Chart(c4,{type:'doughnut',data:{
+    labels: emps,
+    datasets:[{data:emps.map(e=>data.filter(r=>r.emp===e).reduce((a,r)=>a+r.dias,0)),backgroundColor:['#3A7FD4','#E8671E'],borderWidth:0,hoverOffset:5}]
+  },options:{responsive:true,plugins:{legend:{position:'bottom',labels:{padding:14,font:{size:11}}}},cutout:'65%'}}));
+}
+</script>
+</body>
+</html>
