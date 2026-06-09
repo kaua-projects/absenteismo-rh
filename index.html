@@ -692,15 +692,25 @@ function renderAll(){
 
   // stats
   const totalDias = data.reduce((s,r)=>s+r.dias, 0);
-  const faltas = data.filter(r=>r.tipo==='Falta Justificada').length;
-  const afast  = data.filter(r=>r.tipo==='Afastamento Médico').length;
+  const atestados = data.filter(r=>r.tipo==='Atestado Médico').length;
+  const declaracoes = data.filter(r=>r.tipo==='Declaração de Comparecimento').length;
   const colabs = [...new Set(data.map(r=>r.nome))].length;
-  document.getElementById('stTotal').textContent = data.length;
-  document.getElementById('stDias').textContent  = totalDias % 1 === 0 ? totalDias : totalDias.toFixed(1);
-  document.getElementById('stFaltas').textContent= faltas;
-  document.getElementById('stAfast').textContent = afast;
-  document.getElementById('stColab').textContent = colabs;
-  document.getElementById('tblCount').textContent= data.length;
+
+  const empFiltro = document.getElementById('fEmp').value;
+  const mesFiltro = document.getElementById('fMes').value;
+  const taxa = calcTaxa(totalDias, empFiltro||'total', mesFiltro);
+  const taxaRymo = calcTaxa(data.filter(r=>r.emp.toLowerCase()==='rymo').reduce((s,r)=>s+r.dias,0),'rymo',mesFiltro);
+  const taxaMMA  = calcTaxa(data.filter(r=>r.emp.toLowerCase()==='mma').reduce((s,r)=>s+r.dias,0),'mma',mesFiltro);
+
+  document.getElementById('stTotal').textContent    = data.length;
+  document.getElementById('stDias').textContent     = totalDias%1===0?totalDias:totalDias.toFixed(1);
+  document.getElementById('stAtest').textContent    = atestados;
+  document.getElementById('stDecl').textContent     = declaracoes;
+  document.getElementById('stColab').textContent    = colabs;
+  document.getElementById('stTaxa').textContent     = taxa+'%';
+  document.getElementById('stTaxaRymo').textContent = taxaRymo+'%';
+  document.getElementById('stTaxaMMA').textContent  = taxaMMA+'%';
+  document.getElementById('tblCount').textContent   = data.length;
 
   // setor grid
   const setores = [...new Set(RAW.map(r=>r.setor).filter(Boolean))].sort();
